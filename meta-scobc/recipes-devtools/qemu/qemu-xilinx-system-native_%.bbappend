@@ -1,3 +1,3 @@
 REPO = "gitsm://github.com/spacecubics/xlnx-qemu.git;protocol=https"
-BRANCH = "safety_processor"
-SRCREV = "e48a13b46da09d50babfe57a654aadce7ce28aab"
+BRANCH = "dev"
+SRCREV = "2b3de7ba0237d61afa290d9d66a8cca6e60158eb"

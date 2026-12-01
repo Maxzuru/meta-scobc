@@ -81,6 +81,17 @@ QB_OPT_APPEND:append:scobc-qemu-boot-qspi = " \
     -drive file=@DEPLOY_DIR_IMAGE@/qemu-qspi-${MACHINE}.bin,if=mtd,format=raw,index=0,readonly=on \
     -drive file=@DEPLOY_DIR_IMAGE@/qemu-qspi-${MACHINE}.bin,if=mtd,format=raw,index=1,readonly=on"
 
+# Persistent backing image for the HiRel memory on QSPI CS1 (drive index 2).
+# Rev. A has a 1 MiB F-RAM; Rev. B has an 8 MiB MRAM in both grades.
+SCOBC_QEMU_HIREL_SIZE ?= "8388608"
+SCOBC_QEMU_HIREL_SIZE:scobc-v1-reva = "1048576"
+SCOBC_QEMU_HIREL_IMAGE ?= "qemu-hirel-${MACHINE}.bin"
+
+EXTRA_IMAGEDEPENDS:append = " qemu-hirel-image"
+
+QB_OPT_APPEND:append = " \
+    -drive file=@DEPLOY_DIR_IMAGE@/${SCOBC_QEMU_HIREL_IMAGE},if=mtd,format=raw,index=2"
+
 # Run the safety processor QEMU alongside the Versal instances and connect
 # it to SPI1 over remote-port. The multiarch wrapper starts the riscv32
 # instance given with -asu-args in the common machine path, where both
