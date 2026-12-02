@@ -17,9 +17,13 @@ SCOBC_QEMU_OS_SOURCE ??= "sd"
 
 # Run the safety processor alongside the Versal model
 ENABLE_SP_EMULATION ??= "1"
+# Attach a blank SD card image when the OS runs from eMMC (default: no card
+# inserted, matching an empty SD slot on real hardware)
+SCOBC_QEMU_SD_CARD ??= "0"
 
 MACHINEOVERRIDES .= ":scobc-qemu-boot-${SCOBC_QEMU_BOOT_SOURCE}:scobc-qemu-os-${SCOBC_QEMU_OS_SOURCE}"
 MACHINEOVERRIDES .= "${@':scobc-qemu-sp' if bb.utils.to_boolean(d.getVar('ENABLE_SP_EMULATION'), False) else ''}"
+MACHINEOVERRIDES .= "${@':scobc-qemu-sd-card' if bb.utils.to_boolean(d.getVar('SCOBC_QEMU_SD_CARD'), False) else ''}"
 
 # The board has 4 GB of DDR memory
 QB_MEM ?= "-m 4G"
@@ -43,6 +47,27 @@ QEMU_HW_BOOT_MODE:scobc-qemu-boot-qspi = "2"
 
 QEMU_HW_SD_DRIVE_INDEX ?= "0"
 QEMU_HW_SD_DRIVE_INDEX:scobc-qemu-os-emmc = "3"
+
+# Persistent sparse backing image for the secondary MMC device.
+# eMMC is soldered on the module (32 GiB on Rev. B, 64 GiB on Rev. A) and is
+# always attached; the SD card slot is removable and only attached in eMMC mode
+# when SCOBC_QEMU_SD_CARD is enabled (16 GiB default).
+SCOBC_QEMU_EMMC_SIZE ?= "34359738368"
+SCOBC_QEMU_EMMC_SIZE:scobc-v1-reva = "68719476736"
+SCOBC_QEMU_SD_SIZE ?= "17179869184"
+
+SCOBC_QEMU_SECONDARY_STORAGE_SIZE ?= "${SCOBC_QEMU_EMMC_SIZE}"
+SCOBC_QEMU_SECONDARY_STORAGE_SIZE:scobc-qemu-os-emmc = "${SCOBC_QEMU_SD_SIZE}"
+SCOBC_QEMU_SECONDARY_STORAGE_IMAGE ?= "qemu-emmc-${MACHINE}.img"
+SCOBC_QEMU_SECONDARY_STORAGE_IMAGE:scobc-qemu-os-emmc = "qemu-sd-${MACHINE}.img"
+
+EXTRA_IMAGEDEPENDS:append:scobc-qemu-os-sd = " qemu-mmc-image"
+EXTRA_IMAGEDEPENDS:append:scobc-qemu-os-emmc:scobc-qemu-sd-card = " qemu-mmc-image"
+
+QB_OPT_APPEND:append:scobc-qemu-os-sd = " \
+    -drive file=@DEPLOY_DIR_IMAGE@/${SCOBC_QEMU_SECONDARY_STORAGE_IMAGE},if=sd,format=raw,index=3"
+QB_OPT_APPEND:append:scobc-qemu-os-emmc:scobc-qemu-sd-card = " \
+    -drive file=@DEPLOY_DIR_IMAGE@/${SCOBC_QEMU_SECONDARY_STORAGE_IMAGE},if=sd,format=raw,index=0"
 
 # Both QSPI flashes read the padded boot image from xilinx-bootbin
 QB_OPT_APPEND:append:scobc-qemu-boot-qspi = " \

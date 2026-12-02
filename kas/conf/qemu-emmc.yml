@@ -1,6 +1,10 @@
 header:
   version: 19
 
+env:
+  SCOBC_QEMU_SD_CARD:
+  SCOBC_QEMU_SD_SIZE:
+
 local_conf_header:
   qemu-emmc-boot: |
     # Dualboot (sc-image-dualboot) is not supported with this overlay yet.
